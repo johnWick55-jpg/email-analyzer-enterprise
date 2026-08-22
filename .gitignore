@@ -1,0 +1,20 @@
+# Don't upload these to GitHub
+
+# Dependencies (too heavy, re-install with npm install)
+node_modules/
+
+# Database files (private data)
+database.sqlite
+database.sqlite-wal
+database.sqlite-shm
+
+# Environment variables (secrets)
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
