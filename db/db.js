@@ -1,20 +1,24 @@
-import sqlite3 from "sqlite3";
-import { open } from "sqlite";
+// =====================================================
+// db/db.js — SQLite driver initialization & migrations
+// Uses Bun's built-in SQLite (bun:sqlite) — zero native compilation needed.
+// WAL mode for high-concurrency read/writes.
+// =====================================================
+
+import { Database } from "bun:sqlite";
 import { config } from "../config.js";
 
-export async function initDB() {
-    const db = await open({
-        filename: config.dbPath,
-        driver: sqlite3.Database
-    });
+export function initDB() {
+    const db = new Database(config.dbPath, { create: true });
 
-    // Apply WAL mode for high-concurrency read/writes
-    await db.exec("PRAGMA journal_mode = WAL;");
+    // Enable WAL mode for high-concurrency read/writes
+    db.exec("PRAGMA journal_mode = WAL;");
 
-    await db.exec(`
+    // Apply migrations
+    db.exec(`
         CREATE TABLE IF NOT EXISTS analyses (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL,
+            summary TEXT,
             story TEXT,
             players TEXT,
             blame TEXT,
@@ -32,8 +36,12 @@ export async function initDB() {
             description TEXT,
             owner TEXT,
             priority TEXT,
+            status TEXT DEFAULT 'pending',
             FOREIGN KEY (analysis_id) REFERENCES analyses (id) ON DELETE CASCADE
         );
+
+        CREATE INDEX IF NOT EXISTS idx_tasks_analysis_id ON tasks (analysis_id);
+        CREATE INDEX IF NOT EXISTS idx_analyses_created_at ON analyses (created_at);
     `);
 
     return db;

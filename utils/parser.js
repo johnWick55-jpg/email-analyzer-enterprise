@@ -1,6 +1,14 @@
+// =====================================================
+// utils/parser.js — Multi-stage fallback JSON parser
+// Handles clean JSON, markdown code blocks, and embedded JSON objects safely.
+// =====================================================
+
 /**
  * Multi-stage JSON parser for raw LLM string outputs.
  * Handles clean JSON, markdown code blocks, and embedded JSON objects safely.
+ *
+ * @param {string} text — raw LLM response
+ * @returns {object} — parsed JSON or { error, raw } on failure
  */
 export function extractJSON(text) {
     if (typeof text !== "string" || !text.trim()) {

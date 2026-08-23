@@ -1,3 +1,10 @@
+// =====================================================
+// core/analyzer.js — LLM Reasoning Engine
+// Takes summary → structured analysis JSON.
+// Uses z-ai-web-dev-sdk (Ollama-compatible reasoning engine).
+// Includes normalizeResult() to prevent "undefined" crashes.
+// =====================================================
+
 import ZAI from "z-ai-web-dev-sdk";
 import { config } from "../config.js";
 import { extractJSON } from "../utils/parser.js";

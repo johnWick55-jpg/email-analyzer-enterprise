@@ -1,145 +1,88 @@
-# 📧 Email Analyzer Enterprise
+# Email Analyzer Enterprise
 
-A production-grade email analysis pipeline built with Express + SQLite + AI.
+Production-grade email analysis pipeline.
 
-## 🚀 Quick Start (5 Minutes)
+## Stack
+- **Express** — HTTP server
+- **Bun:SQLite** — Database (zero native compilation)
+- **z-ai-web-dev-sdk** — AI reasoning engine
+- **Port 3001**
 
-### Step 1: Download & Unzip
-Download the ZIP file and extract it to any folder on your computer.
+## Quick Start
 
-### Step 2: Install Node.js
-If you don't have Node.js yet:
-- Go to **nodejs.org**
-- Download the "LTS" version (green button)
-- Install it (keep clicking Next)
+### Prerequisites
+- [Bun](https://bun.sh) installed (`curl -fsSL https://bun.sh/install | bash`)
 
-### Step 3: Open Terminal in the Folder
-- **Windows:** Right-click inside the folder → "Open in Terminal" (or "Open PowerShell")
-- **Mac:** Open Terminal app, type `cd ` then drag the folder into the terminal
-- **Linux:** Open terminal, `cd /path/to/email-analyzer-enterprise`
-
-### Step 4: Install Dependencies
+### Install & Run
 ```bash
-npm install
-```
-This downloads the packages your code needs. Takes about 30 seconds.
-
-### Step 5: Start the Server
-```bash
-node server.js
+cd email-analyzer-enterprise
+bun install
+bun server.js
 ```
 
-You should see:
-```
-[DB]: SQLite initialized with WAL mode
-[Engine Online]: Listening on port 3001
-```
+Server starts at `http://localhost:3001`
 
-### Step 6: Test It!
-Open your browser and go to:
-```
-http://localhost:3001/health
-```
-If you see `{"status":"ok"}` — it works! 🎉
+### Open the Dashboard
+Visit `http://localhost:3001` in your browser — the frontend is built-in.
 
-### Step 7: Analyze an Email
-Open another terminal and run:
-```bash
-curl -X POST http://localhost:3001/analyze \
-  -H "Content-Type: application/json" \
-  -d '{"email":"From: boss@company.com\nSubject: Budget Approval\n\nWe need $5,000 for new equipment by Friday. Please approve. John"}'
-```
+## API Endpoints
 
-## 📁 File Structure
+| Method | URL | Description |
+|--------|-----|-------------|
+| GET | `/` | Web dashboard |
+| GET | `/health` | Health check |
+| POST | `/analyze` | Analyze single email |
+| POST | `/batch` | Batch process multiple emails |
+| GET | `/history` | View past analyses |
 
+## File Structure
 ```
 email-analyzer-enterprise/
-├── config.js               → Settings (port, model, database path)
-├── server.js               → Main entry point (starts Express)
-├── package.json            → Dependencies list
+├── config.js               → Centralized settings
+├── server.js               → Express entrypoint
+├── package.json            → Dependencies
+├── public/
+│   └── index.html          → Web dashboard (built-in frontend)
 ├── core/
-│   ├── analyzer.js         → AI reasoning engine
+│   ├── analyzer.js         → LLM reasoning engine
 │   ├── summarizer.js       → Text compression layer
-│   └── batch.js            → Concurrent batch processing
+│   └── batch.js            → Lock-free concurrent worker pool
 ├── db/
-│   └── db.js               → SQLite database setup
+│   └── db.js               → Bun:SQLite init + migrations
 ├── routes/
-│   ├── analyze.js          → POST /analyze endpoint
-│   └── batch.js            → POST /batch endpoint
+│   ├── analyze.js          → POST /analyze
+│   └── batch.js            → POST /batch
 ├── services/
-│   └── taskService.js      → Saves tasks to database
+│   └── taskService.js      → Atomic task persistence
 └── utils/
-    └── parser.js           → Safe JSON parser (3-stage fallback)
+    └── parser.js           → Multi-stage fallback JSON parser
 ```
 
-## 🔌 API Endpoints
+## Switch to Ollama (Offline AI)
 
-| Method | URL | What It Does |
-|--------|-----|-------------|
-| GET | `/health` | Check if server is alive |
-| POST | `/analyze` | Analyze a single email |
-| POST | `/batch` | Analyze multiple emails at once |
-| GET | `/history` | See all past analyses |
+1. Install [Ollama](https://ollama.com) → `ollama pull llama3.1`
+2. In `core/summarizer.js` and `core/analyzer.js`, replace:
+   ```javascript
+   import ZAI from "z-ai-web-dev-sdk";
+   // ...
+   const engine = await getEngine();
+   const res = await engine.chat.completions.create({...});
+   ```
+   With:
+   ```javascript
+   import axios from "axios";
+   import { config } from "../config.js";
+   // ...
+   const res = await axios.post("http://127.0.0.1:11434/api/chat", {
+       model: config.model,
+       messages: [...],
+       stream: false
+   }, { timeout: config.requestTimeoutMs });
+   return res.data.message.content;
+   ```
+3. Add `axios` to dependencies: `bun add axios`
+4. Done — 100% offline!
 
-## 🖥️ Using with Ollama (Local AI)
-
-This code uses `z-ai-web-dev-sdk` (cloud AI). To use **Ollama** (local, free, offline AI):
-
-### 1. Install Ollama
-- Go to **ollama.com**
-- Download and install
-- Run: `ollama pull llama3.1`
-
-### 2. Edit `core/summarizer.js`
-Replace the ZAI import and call with:
-```javascript
-import axios from "axios";
-import { config } from "../config.js";
-
-export async function summarize(emailContent) {
-    const res = await axios.post(config.ollamaUrl, {
-        model: config.model,
-        messages: [{ role: "user", content: `Summarize: ${emailContent}` }],
-        stream: false
-    }, { timeout: config.requestTimeoutMs });
-    return res.data?.message?.content?.trim() || "No summary.";
-}
-```
-
-### 3. Edit `core/analyzer.js`
-Same swap — replace ZAI with axios post to Ollama.
-
-### 4. Create `.env` file
-```
-PORT=3000
-OLLAMA_URL=http://127.0.0.1:11434/api/chat
-OLLAMA_MODEL=llama3.1
-DB_PATH=./database.sqlite
-BATCH_CONCURRENCY=3
-REQUEST_TIMEOUT_MS=45000
-```
-
-### 5. Add axios to package.json
-```bash
-npm install axios
-```
-
-Done! Your app now runs 100% offline with local AI. 🔒
-
-## 🌐 Deploy to the Internet (Free)
-
-### Option A: Render.com
-1. Push code to GitHub
-2. Go to render.com → New Web Service → connect repo
-3. Build: `npm install`
-4. Start: `node server.js`
-5. Get free URL like `https://email-analyzer.onrender.com`
-
-### Option B: Railway.app
-1. Push to GitHub
-2. Go to railway.app → New Project → Deploy from GitHub
-3. Auto-detects Node.js
-4. Get free URL
-
-## 📝 License
-Free to use. Built with Express + SQLite + z-ai-web-dev-sdk.
+## Deploy (Free)
+- **Render.com**: Push to GitHub → New Web Service → Start: `bun server.js`
+- **Railway.app**: Push to GitHub → Auto-deploys

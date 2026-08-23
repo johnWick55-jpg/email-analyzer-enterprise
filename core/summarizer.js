@@ -1,5 +1,10 @@
+// =====================================================
+// core/summarizer.js — Text compression layer
+// Takes raw email → concise operational summary (6 lines max).
+// Uses z-ai-web-dev-sdk (Ollama-compatible reasoning engine).
+// =====================================================
+
 import ZAI from "z-ai-web-dev-sdk";
-import { config } from "../config.js";
 
 // Singleton ZAI instance — avoids re-creating on every call
 let _zai = null;
@@ -27,7 +32,7 @@ Focus on:
 - Current status
 - Missing information
 
-Keep the output under 6 lines.
+Keep the output under 6 lines. Plain text only.
 
 EMAIL:
 ${truncated}`;

@@ -1,18 +1,15 @@
 {
   "name": "email-analyzer-enterprise",
   "version": "2.0.0",
+  "description": "Production-grade email analysis pipeline — Express · Bun:SQLite · z-ai SDK",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
+    "start": "bun server.js",
     "dev": "bun --hot server.js"
   },
   "dependencies": {
-    "axios": "^1.7.0",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.0",
     "express": "^4.21.0",
-    "sqlite": "^5.1.1",
-    "sqlite3": "^5.1.7",
     "z-ai-web-dev-sdk": "^0.0.18"
   }
 }

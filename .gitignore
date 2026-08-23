@@ -1,14 +1,12 @@
-# Don't upload these to GitHub
-
-# Dependencies (too heavy, re-install with npm install)
+# Dependencies (re-install with: bun install)
 node_modules/
 
-# Database files (private data)
+# Database (private data)
 database.sqlite
 database.sqlite-wal
 database.sqlite-shm
 
-# Environment variables (secrets)
+# Environment
 .env
 
 # OS files
@@ -17,4 +15,3 @@ Thumbs.db
 
 # Logs
 *.log
-npm-debug.log*

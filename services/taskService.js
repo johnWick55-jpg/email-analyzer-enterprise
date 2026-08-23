@@ -1,28 +1,41 @@
-export async function saveTasks(db, analysisId, tasks = []) {
+// =====================================================
+// services/taskService.js — Atomic task persistence
+// Uses Bun:sqlite transaction for safe, fast bulk inserts.
+// =====================================================
+
+/**
+ * Save extracted tasks to the database within a single transaction.
+ *
+ * @param {Database} db — bun:sqlite Database instance
+ * @param {number} analysisId — the analyses row ID
+ * @param {Array} tasks — array of task objects
+ */
+export function saveTasks(db, analysisId, tasks = []) {
     if (!Array.isArray(tasks) || tasks.length === 0) return;
 
-    // Use a single transaction to execute inserts safely and quickly
-    await db.exec("BEGIN TRANSACTION;");
-    try {
-        const stmt = await db.prepare(`
-            INSERT INTO tasks (analysis_id, title, description, owner, priority)
-            VALUES (?, ?, ?, ?, ?)
-        `);
+    const insert = db.prepare(`
+        INSERT INTO tasks (analysis_id, title, description, owner, priority)
+        VALUES (?, ?, ?, ?, ?)
+    `);
 
+    db.transaction(() => {
         for (const t of tasks) {
-            await stmt.run(
-                analysisId,
-                t.title || "Untitled Task",
-                t.description || "",
-                t.owner || "unknown",
-                t.priority || "medium"
+            insert.run(
+                Number(analysisId),
+                String(t.title || "Untitled Task"),
+                String(t.description || ""),
+                String(t.owner || "unknown"),
+                String(t.priority || "medium")
             );
         }
+    })();
+}
 
-        await stmt.finalize();
-        await db.exec("COMMIT;");
-    } catch (err) {
-        await db.exec("ROLLBACK;");
-        throw new Error(`Failed to persist tasks: ${err.message}`);
-    }
+/**
+ * Retrieve all tasks for a given analysis.
+ */
+export function getTasksByAnalysis(db, analysisId) {
+    return db.prepare(`
+        SELECT * FROM tasks WHERE analysis_id = ? ORDER BY id DESC
+    `).all(Number(analysisId));
 }

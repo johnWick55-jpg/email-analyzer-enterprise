@@ -1,3 +1,8 @@
+// =====================================================
+// routes/analyze.js — Safe single-analysis router
+// Pipeline: summarize → analyze → validate → persist → save tasks
+// =====================================================
+
 import express from "express";
 import { summarize } from "../core/summarizer.js";
 import { analyze } from "../core/analyzer.js";
@@ -29,26 +34,26 @@ export default function createAnalyzeRouter(db) {
             }
 
             // Phase 4: Safe DB insert — all fields are strings/arrays (guaranteed by normalizeResult)
-            const dbRes = await db.run(
-                `INSERT INTO analyses (email, story, players, blame, risks, actions, reply, pro_reply)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    String(email),
-                    String(result.story || ""),
-                    String(result.players || ""),
-                    JSON.stringify(Array.isArray(result.blame) ? result.blame : []),
-                    String(result.risks || ""),
-                    String(result.actions || ""),
-                    String(result.reply || ""),
-                    String(result.pro_reply || "")
-                ]
+            const dbRes = db.prepare(`
+                INSERT INTO analyses (email, summary, story, players, blame, risks, actions, reply, pro_reply)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+                String(email),
+                String(summary || ""),
+                String(result.story || ""),
+                String(result.players || ""),
+                String(JSON.stringify(Array.isArray(result.blame) ? result.blame : [])),
+                String(result.risks || ""),
+                String(result.actions || ""),
+                String(result.reply || ""),
+                String(result.pro_reply || "")
             );
 
             // Phase 5: Save tasks (safe — tasks is always an array)
-            const analysisId = dbRes.lastID;
+            const analysisId = Number(dbRes.lastInsertRowid);
             const tasks = Array.isArray(result.tasks) ? result.tasks : [];
             if (tasks.length > 0) {
-                await saveTasks(db, analysisId, tasks);
+                saveTasks(db, analysisId, tasks);
             }
 
             return res.status(200).json({

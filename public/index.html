@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Analyzer Enterprise</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;font-size:14px;line-height:1.5}
+.header{position:sticky;top:0;z-index:50;border-bottom:1px solid #1e293b;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px;border-radius:8px;background:#4f46e5;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px;color:#fff}
+.logo h1{font-size:15px;font-weight:700;color:#f1f5f9}
+.logo p{font-size:10px;color:#64748b}
+.badge{font-size:9px;padding:3px 8px;border-radius:12px;background:rgba(16,185,129,.15);color:#34d399;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.main{max-width:1200px;margin:0 auto;padding:20px}
+.pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.pipe-card{padding:10px;border-radius:8px;border:1px solid #1e293b;background:#1e293b;text-align:center}
+.pipe-card svg{width:16px;height:16px;margin-bottom:4px}
+.pipe-card .label{font-size:11px;font-weight:600;color:#e2e8f0}
+.pipe-card .desc{font-size:9px;color:#475569}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,1fr)}}
+.panel{border:1px solid #1e293b;border-radius:12px;background:#1e293b;overflow:hidden}
+.panel-head{padding:12px 16px;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between}
+.panel-head h3{font-size:13px;font-weight:600;color:#e2e8f0;display:flex;align-items:center;gap:8px}
+.panel-head svg{width:16px;height:16px;color:#6366f1}
+.btn{padding:5px 12px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid #334155;background:#0f172a;color:#94a3b8;transition:all .15s;font-family:inherit}
+.btn:hover{background:#1e293b;color:#e2e8f0}
+.btn-primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.btn-primary:hover{background:#4338ca}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-amber{background:rgba(245,158,11,.15);color:#fbbf24;border-color:rgba(245,158,11,.3)}
+.btn-amber:hover{background:rgba(245,158,11,.25)}
+.btn-amber:disabled{opacity:.5;cursor:not-allowed}
+.input-area{padding:12px}
+textarea{width:100%;height:280px;padding:12px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:Consolas,Monaco,monospace;font-size:11px;line-height:1.6;resize:none;outline:none;transition:border .15s}
+textarea:focus{border-color:#6366f1}
+.input-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.char-count{font-size:10px;color:#475569}
+.output-area{padding:12px;max-height:500px;overflow-y:auto}
+.output-area::-webkit-scrollbar{width:5px}
+.output-area::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+.empty{text-align:center;padding:60px 20px;color:#475569}
+.empty svg{width:40px;height:40px;margin:0 auto 12px;opacity:.3}
+.loading{text-align:center;padding:60px 20px}
+.loading svg{width:32px;height:32px;margin:0 auto 12px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.db-badge{display:flex;align-items:center;gap:6px;font-size:10px;color:#475569;margin-bottom:10px}
+.db-badge svg{width:12px;height:12px}
+.section{border:1px solid #334155;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.section-head{padding:10px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .1s}
+.section-head:hover{background:#0f172a}
+.section-head h4{font-size:12px;font-weight:600;color:#e2e8f0;display:flex;align-items:center;gap:6px}
+.section-head svg{width:14px;height:14px;color:#6366f1}
+.chevron{transition:transform .15s;color:#475569}
+.section.open .chevron{transform:rotate(90deg)}
+.section-body{padding:10px 12px;border-top:1px solid #1e293b;display:none}
+.section.open .section-body{display:block}
+.label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin-bottom:4px}
+.paragraph{font-size:12px;line-height:1.7;color:#cbd5e1;margin-bottom:8px}
+.badge-task{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600;margin-right:4px}
+.badge-high{background:rgba(239,68,68,.15);color:#f87171}
+.badge-medium{background:rgba(245,158,11,.15);color:#fbbf24}
+.badge-low{background:rgba(100,116,139,.15);color:#94a3b8}
+.task-card{padding:8px;border-radius:6px;background:#0f172a;border:1px solid #334155;margin-bottom:6px}
+.task-title{font-size:12px;color:#e2e8f0;font-weight:500}
+.task-desc{font-size:10px;color:#475569;margin-top:2px}
+.blame-item{font-size:12px;color:#f87171;padding:2px 0;display:flex;gap:6px;align-items:flex-start}
+.blame-item::before{content:'•';color:#ef4444;margin-top:1px}
+.batch-result{padding:8px;border-radius:6px;background:#0f172a;border:1px solid #334155;margin-bottom:4px}
+.footer{text-align:center;padding:16px;font-size:10px;color:#334155;border-top:1px solid #1e293b;margin-top:20px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    </div>
+    <div>
+      <h1>Email Analyzer Enterprise</h1>
+      <p>Express · Bun:SQLite · z-ai SDK · Port 3001</p>
+    </div>
+  </div>
+  <span class="badge">v2.0 Production</span>
+</div>
+
+<div class="main">
+  <!-- Pipeline Cards -->
+  <div class="pipeline">
+    <div class="pipe-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <div class="label">Summarizer</div>
+      <div class="desc">Preprocessing</div>
+    </div>
+    <div class="pipe-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <div class="label">Analyzer</div>
+      <div class="desc">LLM Reasoning</div>
+    </div>
+    <div class="pipe-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <div class="label">SQLite (WAL)</div>
+      <div class="desc">Persistence</div>
+    </div>
+    <div class="pipe-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div class="label">Safe JSON</div>
+      <div class="desc">Crash Protection</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Input Panel -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Email Input
+        </h3>
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="loadSample()">Sample</button>
+          <button class="btn" id="clearBtn" onclick="clearInput()" style="display:none">Clear</button>
+        </div>
+      </div>
+      <div class="input-area">
+        <textarea id="emailInput" placeholder="Paste email here..."></textarea>
+        <div class="input-footer">
+          <span class="char-count" id="charCount">0 chars</span>
+          <button class="btn btn-primary" id="analyzeBtn" onclick="doAnalyze()" disabled>Analyze</button>
+        </div>
+      </div>
+
+      <!-- Batch Section -->
+      <div style="padding:0 12px 12px">
+        <div style="padding:10px;border-radius:8px;background:#0f172a;border:1px solid #1e293b">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <span style="font-size:12px;font-weight:600;color:#fbbf24;display:flex;align-items:center;gap:6px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" style="width:14px;height:14px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Batch Processing (3 mock emails)
+            </span>
+            <button class="btn btn-amber" id="batchBtn" onclick="doBatch()">Run Batch</button>
+          </div>
+          <div id="batchOutput"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 12l4-4 4 4 5-5"/></svg>
+          Analysis Report
+        </h3>
+        <div id="outputActions" style="display:none;gap:4px">
+          <button class="btn" onclick="copyResult()">Copy</button>
+        </div>
+      </div>
+      <div class="output-area" id="output">
+        <div class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <p style="font-size:13px">Report will appear here</p>
+          <p style="font-size:10px;margin-top:4px">Pipeline: summarize → analyze → DB → tasks</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Email Analyzer Enterprise · Express · Bun:SQLite · z-ai SDK · Pipeline: summarize → analyze → persist → tasks
+</div>
+
+<script>
+const SAMPLE = `From: John Smith <john.smith@acmecorp.com>
+To: Sarah Chen <sarah.chen@techflow.io>
+Subject: Q3 Software Migration - Urgent Timeline Change
+Date: October 14, 2024
+
+Hi Sarah,
+
+Following our call, I need to confirm we're moving the go-live date from November 15 to December 1, 2024. The additional testing costs $15,000.
+
+The original budget was $250,000, now $265,000 total.
+
+We haven't received the security audit from David Park's team yet. This was due October 10. Can you follow up urgently?
+
+Also, we never formally agreed on the maintenance contract terms. This must be resolved before December 1.
+
+Please confirm receipt and share TechSpec_v3.pdf with stakeholders by Wednesday.
+
+Regards,
+John`;
+
+const input = document.getElementById('emailInput');
+const charCount = document.getElementById('charCount');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+input.addEventListener('input', () => {
+    charCount.textContent = input.value.length + ' chars';
+    analyzeBtn.disabled = input.value.trim().length < 10;
+    clearBtn.style.display = input.value ? '' : 'none';
+});
+
+function loadSample() {
+    input.value = SAMPLE;
+    charCount.textContent = input.value.length + ' chars';
+    analyzeBtn.disabled = false;
+    clearBtn.style.display = '';
+}
+
+function clearInput() {
+    input.value = '';
+    charCount.textContent = '0 chars';
+    analyzeBtn.disabled = true;
+    clearBtn.style.display = 'none';
+    document.getElementById('output').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><p style="font-size:13px">Report will appear here</p><p style="font-size:10px;margin-top:4px">Pipeline: summarize → analyze → DB → tasks</p></div>';
+    document.getElementById('outputActions').style.display = 'none';
+    document.getElementById('batchOutput').innerHTML = '';
+}
+
+async function doAnalyze() {
+    const email = input.value.trim();
+    if (email.length < 10) return;
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'Analyzing...';
+    document.getElementById('output').innerHTML = '<div class="loading"><svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><p style="font-size:13px;color:#64748b">Running analysis pipeline...</p><p style="font-size:10px;color:#334155;margin-top:4px">Summarizer → Analyzer → DB → Tasks</p></div>';
+
+    try {
+        const res = await fetch('/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.error);
+
+        renderResult(data);
+    } catch (e) {
+        document.getElementById('output').innerHTML = '<div class="empty"><p style="font-size:13px;color:#ef4444">Error: ' + e.message + '</p></div>';
+    } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analyze';
+    }
+}
+
+function renderResult(d) {
+    document.getElementById('outputActions').style.display = '';
+    const out = document.getElementById('output');
+    let html = '';
+
+    // DB Badge
+    html += '<div class="db-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> DB ID: ' + d.id + ' · ' + (d.tasksSaved || 0) + ' tasks saved</div>';
+
+    // Summary
+    html += section('summary', 'Summary', '<div class="label">Overview</div><p class="paragraph">' + esc(d.summary) + '</p>');
+
+    // Story
+    html += section('story', 'Story', '<p class="paragraph">' + esc(d.story) + '</p>');
+
+    // Players
+    html += section('players', 'Players', '<p class="paragraph">' + esc(d.players) + '</p>');
+
+    // Blame
+    if (d.blame && d.blame.length > 0) {
+        html += section('blame', 'Blame', d.blame.map(b => '<div class="blame-item">' + esc(b) + '</div>').join(''));
+    }
+
+    // Risks
+    html += section('risks', 'Risks', '<p class="paragraph" style="color:#fbbf24">' + esc(d.risks) + '</p>');
+
+    // Actions
+    html += section('actions', 'Actions', '<p class="paragraph">' + esc(d.actions) + '</p>');
+
+    // Tasks
+    if (d.tasks && d.tasks.length > 0) {
+        let tasksHtml = '';
+        d.tasks.forEach(t => {
+            const pri = t.priority || 'medium';
+            tasksHtml += '<div class="task-card"><div class="task-title">' + esc(t.title) + '</div>';
+            if (t.description) tasksHtml += '<div class="task-desc">' + esc(t.description) + '</div>';
+            tasksHtml += '<div style="margin-top:4px"><span class="badge-task badge-' + pri + '">' + pri + '</span><span class="badge-task badge-low">' + esc(t.owner || 'unassigned') + '</span></div></div>';
+        });
+        html += section('tasks', 'Tasks (' + d.tasks.length + ')', tasksHtml);
+    }
+
+    // Reply
+    html += section('reply', 'Reply (Casual)', '<p class="paragraph" style="white-space:pre-wrap">' + esc(d.reply) + '</p>');
+
+    // Pro Reply
+    html += section('proReply', 'Reply (Professional)', '<p class="paragraph" style="white-space:pre-wrap">' + esc(d.pro_reply) + '</p>');
+
+    out.innerHTML = html;
+
+    // Attach toggle handlers
+    document.querySelectorAll('.section-head').forEach(h => {
+        h.onclick = () => h.parentElement.classList.toggle('open');
+    });
+}
+
+function section(id, title, body) {
+    return '<div class="section open" id="sec-' + id + '"><div class="section-head"><h4>' + title + '</h4><span class="chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span></div><div class="section-body">' + body + '</div></div>';
+}
+
+function esc(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyResult() {
+    const text = document.getElementById('output').innerText;
+    navigator.clipboard.writeText(text);
+    alert('Copied to clipboard!');
+}
+
+// Batch
+async function doBatch() {
+    const btn = document.getElementById('batchBtn');
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+    document.getElementById('batchOutput').innerHTML = '<p style="font-size:11px;color:#64748b">Processing 3 emails concurrently...</p>';
+
+    const emails = [
+        { id: 'e1', from: 'john@acme.com', subject: 'Budget Approval Needed', body: { content: 'We need $15,000 approved for Q3 testing by Friday. Original budget $250,000.' } },
+        { id: 'e2', from: 'sarah@tech.io', subject: 'Timeline Update', body: { content: 'Moving deadline to December 1. Training hybrid. Lisa is QA lead. Need security audit from David.' } },
+        { id: 'e3', from: 'mike@acme.com', subject: 'Budget Confirmed', body: { content: 'Total budget $265,000 approved. Proceed with revised timeline. Contact finance for breakdown.' } }
+    ];
+
+    try {
+        const res = await fetch('/batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails })
+        });
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.error);
+
+        let html = '<p style="color:#34d399;font-size:11px">✓ ' + data.processedCount + ' emails processed</p>';
+        html += '<p style="color:#64748b;font-size:11px">' + data.totalTasksSaved + ' tasks saved to SQLite</p>';
+        if (data.data) {
+            data.data.forEach(r => {
+                if (r.error) {
+                    html += '<div class="batch-result"><p style="color:#ef4444;font-size:11px">' + r.id + ': Error - ' + r.error + '</p></div>';
+                } else {
+                    html += '<div class="batch-result"><p style="color:#e2e8f0;font-size:11px;font-weight:500">' + r.id + ': ' + (r.story || '').substring(0, 60) + '...</p>';
+                    html += '<p style="color:#fbbf24;font-size:10px">' + (r.tasksSaved || 0) + ' tasks · DB ID: ' + r.dbId + '</p></div>';
+                }
+            });
+        }
+        document.getElementById('batchOutput').innerHTML = html;
+    } catch (e) {
+        document.getElementById('batchOutput').innerHTML = '<p style="color:#ef4444;font-size:11px">Error: ' + e.message + '</p>';
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Batch';
+    }
+}
+</script>
+</body>
+</html>
